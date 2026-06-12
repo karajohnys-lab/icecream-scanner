@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Σκάνερ Barcode - Αποθήκη Παγωτών</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; font-family: -apple-system, Roboto, Arial, sans-serif; }
+  body { background:#1b3138; color:#fff; margin:0; padding:16px; text-align:center; min-height:100vh; }
+  h2 { color:#fff; margin-top: 10px; }
+  #reader { width:100%; max-width:400px; margin:16px auto; border-radius: 10px; overflow: hidden; }
+  #status { margin-top:10px; font-size:1.1em; min-height: 1.4em; }
+  .manual-card { margin-top:30px; max-width:400px; margin-left:auto; margin-right:auto; background:#264653; border-radius:10px; padding:16px; }
+  input { padding:12px; font-size:1em; width:100%; border-radius:6px; border:none; box-sizing:border-box; }
+  button { padding:12px 20px; font-size:1em; margin-top:12px; border-radius:8px; border:none; background:#2a9d8f; color:#fff; font-weight:bold; width:100%; cursor:pointer; }
+  .hint { font-size:0.85em; color:#bbb; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h2>📷 Σκανάρισμα</h2>
+<div id="reader"></div>
+<div id="status">Σκάναρε τον κωδικό...</div>
+
+<div class="manual-card">
+  <p>Ή πληκτρολόγησε χειροκίνητα τον κωδικό:</p>
+  <input type="text" id="manualInput" placeholder="Κωδικός">
+  <button onclick="submitManual()">✅ Επιστροφή με αυτόν τον κωδικό</button>
+</div>
+
+<div class="hint">Μετά το σκανάρισμα θα επιστρέψεις αυτόματα στην εφαρμογή αποθήκης.</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const returnUrl = params.get('return');
+const field = params.get('field') || '';
+
+function goBack(value) {
+  if (!returnUrl) {
+    document.getElementById('status').textContent = 'Σφάλμα: λείπει η διεύθυνση επιστροφής (return URL).';
+    return;
+  }
+  const sep = returnUrl.includes('?') ? '&' : '?';
+  window.location.href = returnUrl + sep + 'field=' + encodeURIComponent(field) + '&scanned=' + encodeURIComponent(value);
+}
+
+function submitManual() {
+  const v = document.getElementById('manualInput').value.trim();
+  if (v) goBack(v);
+}
+
+const html5QrCode = new Html5Qrcode("reader");
+const config = {
+  fps: 10,
+  qrbox: 250,
+  formatsToSupport: [
+    Html5QrcodeSupportedFormats.QR_CODE,
+    Html5QrcodeSupportedFormats.EAN_13,
+    Html5QrcodeSupportedFormats.EAN_8,
+    Html5QrcodeSupportedFormats.CODE_128,
+    Html5QrcodeSupportedFormats.CODE_39,
+    Html5QrcodeSupportedFormats.UPC_A,
+    Html5QrcodeSupportedFormats.UPC_E
+  ]
+};
+
+html5QrCode.start(
+  { facingMode: "environment" },
+  config,
+  (decodedText) => {
+    document.getElementById('status').textContent = '✔ Βρέθηκε: ' + decodedText;
+    html5QrCode.stop().then(() => goBack(decodedText)).catch(() => goBack(decodedText));
+  },
+  () => {}
+).catch(err => {
+  document.getElementById('status').textContent = '⚠ Δεν βρέθηκε κάμερα ή δεν δόθηκε άδεια. Χρησιμοποίησε τη χειροκίνητη καταχώρηση παρακάτω.';
+});
+</script>
+</body>
+</html>
